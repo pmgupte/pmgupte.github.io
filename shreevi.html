@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>shreevi</title>
+<title>Shreevi Creations</title>
 <meta name="claude:search" content="A fast billing calculator for a skincare stall at an exhibition. Search a product, tap plus to add quantity, and the running total updates instantly in large bold type. Works on phones. Similar to a simple point-of-sale or shop bill calculator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -85,10 +85,10 @@ li.has{background:var(--hit);border-color:var(--hit-line)}
 
 <script>
 const PRODUCTS=[
-["Bath salt",100],["Bath salt premium (magical)",150],["Body butter",300],["Body mist",150],
-["Conditioner",199],["Face wash",180],["Lip balm",100],["Moisturiser cream",300],
-["Moisturiser lotion",250],["Perfume",130],["Shampoo",250],["Shower gel",150],
-["Soap",100],["Sugar scrub",230],["Sugar scrub premium (coffee cinnamon, rose)",250]
+["Bath Salt",100],["Bath Salt Premium (Magical)",150],["Body Butter",300],["Body Mist",150],
+["Conditioner",199],["Face Wash",180],["Lip Balm",100],["Moisturiser Cream",300],
+["Moisturiser Lotion",250],["Perfume",130],["Shampoo",250],["Shower Gel",150],
+["Soap",100],["Soap Premium (Strawberry, Orange, Pastry)",150],["Sugar Scrub",230],["Sugar Scrub Premium (Coffee Cinnamon, Rose)",250]
 ].sort((a,b)=>a[0].localeCompare(b[0]));
 const KEY="stallbill.qty";
 let qty=PRODUCTS.map(()=>0), onlySel=false, armTimer=null;
