@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shreevi-Creations-billing-v1</title>
+<meta name="claude:search" content="A fast billing calculator for a skincare stall at an exhibition. Search a product, tap plus to add quantity, and the running total updates instantly in large bold type. Works on phones. Similar to a simple point-of-sale or shop bill calculator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f6f3ee; --surface:#ffffff; --ink:#1d2a24; --muted:#66726b; --line:#e2ddd3;
+  --brand:#1f5c46; --brand-ink:#ffffff; --hit:#e8f3ec; --hit-line:#1f5c46; --danger:#b3261e;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121815; --surface:#1b2420; --ink:#eef3ef; --muted:#93a39a; --line:#2c3832;
+    --brand:#5fc79a; --brand-ink:#08140e; --hit:#1d3328; --hit-line:#5fc79a; --danger:#ff8a80;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121815; --surface:#1b2420; --ink:#eef3ef; --muted:#93a39a; --line:#2c3832;
+  --brand:#5fc79a; --brand-ink:#08140e; --hit:#1d3328; --hit-line:#5fc79a; --danger:#ff8a80; color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--brand);z-index:20}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--brand);color:var(--brand-ink);padding:10px 14px 12px}
+.totalrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.lbl{font-size:14px;opacity:.85}
+.total{font-size:clamp(46px,17vw,76px);font-weight:900;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.meta{font-size:15px;font-weight:600;margin-top:2px}
+.clear{appearance:none;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:15px;border-radius:12px;padding:10px 14px;min-height:46px}
+.clear.armed{background:var(--danger);border-color:var(--danger);color:#fff}
+.tools{display:flex;gap:8px;margin-top:10px}
+.search{flex:1;position:relative}
+.search input{width:100%;height:48px;border-radius:12px;border:0;padding:0 44px 0 14px;font-size:17px;background:var(--surface);color:var(--ink);-webkit-user-select:text;user-select:text}
+.search button{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:transparent;color:var(--muted);font-size:22px;display:none}
+.seg{display:flex;background:rgba(0,0,0,.22);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;padding:0 12px;border-radius:9px;min-height:42px}
+.seg button.on{background:var(--surface);color:var(--ink)}
+ul{list-style:none;margin:0;padding:10px 10px 40px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+li{display:flex;flex-direction:column;background:var(--surface);border:2px solid var(--line);border-radius:14px;overflow:hidden}
+li.has{background:var(--hit);border-color:var(--hit-line)}
+.info{flex:1;min-width:0;padding:10px 10px 6px;cursor:pointer}
+.info:active{background:var(--hit)}
+.name{font-size:15px;font-weight:700;line-height:1.2}
+.price{font-size:14px;color:var(--muted);margin-top:3px}
+.line{font-weight:700;color:var(--ink)}
+.ctrl{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:0 8px 8px}
+.ctrl button{width:48px;height:52px;border-radius:12px;border:0;font-size:30px;font-weight:700;line-height:1}
+.minus{background:var(--line);color:var(--ink)}
+.plus{background:var(--brand);color:var(--brand-ink)}
+.ctrl button:active{transform:scale(.93)}
+.minus[disabled]{opacity:.35}
+.qty{flex:1;text-align:center;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.empty{display:none;text-align:center;color:var(--muted);padding:40px 20px;font-size:17px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="totalrow">
+    <div>
+      <div class="lbl">Total to pay</div>
+      <div class="total" id="total">₹0</div>
+      <div class="meta" id="meta">0 items</div>
+    </div>
+    <button class="clear" id="clear">New bill</button>
+  </div>
+  <div class="tools">
+    <div class="search">
+      <input id="q" type="search" placeholder="Search product" autocomplete="off" enterkeyhint="search">
+      <button id="x" aria-label="Clear search">✕</button>
+    </div>
+    <div class="seg" role="group" aria-label="Filter">
+      <button id="fAll" class="on">All</button>
+      <button id="fSel">Bill</button>
+    </div>
+  </div>
+</div>
+<ul id="list"></ul>
+<div class="empty" id="empty">No product found. Clear the search to see all.</div>
+
+<script>
+const PRODUCTS=[
+["Bath salt",100],["Bath salt premium (magical)",150],["Sugar scrub",230],
+["Sugar scrub premium (coffee cinnamon, rose)",250],["Lip balm",100],["Perfume",130],
+["Moisturiser cream",300],["Moisturiser lotion",250],["Conditioner",199],["Body mist",150],
+["Shower gel",150],["Shampoo",250],["Face wash",180],["Body butter",300]
+];
+const KEY="stallbill.qty";
+let qty=PRODUCTS.map(()=>0), onlySel=false, armTimer=null;
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(Array.isArray(s)&&s.length===qty.length)qty=s.map(n=>Math.max(0,n|0))}catch(e){}
+
+const $=id=>document.getElementById(id);
+const fmt=n=>"₹"+n.toLocaleString("en-IN");
+const list=$("list"), rows=[];
+
+PRODUCTS.forEach(([name,price],i)=>{
+  const li=document.createElement("li");
+  li.innerHTML='<div class="info"><div class="name"></div><div class="price"></div></div>'+
+    '<div class="ctrl"><button class="minus" aria-label="Remove one">−</button><span class="qty">0</span><button class="plus" aria-label="Add one">+</button></div>';
+  li.querySelector(".name").textContent=name;
+  li.querySelector(".info").onclick=()=>change(i,1);
+  li.querySelector(".minus").onclick=()=>change(i,-1);
+  li.querySelector(".plus").onclick=()=>change(i,1);
+  list.appendChild(li);
+  rows.push({li,name:name.toLowerCase(),price:li.querySelector(".price"),q:li.querySelector(".qty"),minus:li.querySelector(".minus")});
+});
+
+function change(i,d){
+  qty[i]=Math.max(0,qty[i]+d);
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  paint();
+  try{localStorage.setItem(KEY,JSON.stringify(qty))}catch(e){}
+}
+
+function paint(){
+  let total=0,items=0;
+  PRODUCTS.forEach(([,p],i)=>{
+    const n=qty[i],r=rows[i];
+    total+=n*p;items+=n;
+    r.q.textContent=n;
+    r.minus.disabled=n===0;
+    r.li.classList.toggle("has",n>0);
+    r.price.innerHTML=n>0?fmt(p)+' × '+n+' = <span class="line">'+fmt(n*p)+'</span>':fmt(p);
+  });
+  $("total").textContent=fmt(total);
+  $("meta").textContent=items+(items===1?" item":" items");
+  filter();
+}
+
+function filter(){
+  const t=$("q").value.trim().toLowerCase();
+  $("x").style.display=t?"block":"none";
+  let shown=0;
+  rows.forEach((r,i)=>{
+    const ok=(!t||r.name.includes(t))&&(!onlySel||qty[i]>0);
+    r.li.style.display=ok?"":"none";
+    if(ok)shown++;
+  });
+  $("empty").style.display=shown?"none":"block";
+  $("empty").textContent=onlySel&&!t?"Nothing added yet.":"No product found. Clear the search to see all.";
+}
+
+$("q").addEventListener("input",filter);
+$("x").onclick=()=>{$("q").value="";filter();$("q").focus()};
+$("fAll").onclick=()=>{onlySel=false;$("fAll").classList.add("on");$("fSel").classList.remove("on");filter()};
+$("fSel").onclick=()=>{onlySel=true;$("fSel").classList.add("on");$("fAll").classList.remove("on");filter()};
+
+$("clear").onclick=()=>{
+  const b=$("clear");
+  if(b.classList.contains("armed")){
+    clearTimeout(armTimer);b.classList.remove("armed");b.textContent="New bill";
+    qty=qty.map(()=>0);$("q").value="";onlySel=false;$("fAll").classList.add("on");$("fSel").classList.remove("on");paint();
+    try{localStorage.setItem(KEY,JSON.stringify(qty))}catch(e){}
+    window.scrollTo({top:0});
+  }else{
+    b.classList.add("armed");b.textContent="Tap to confirm";
+    armTimer=setTimeout(()=>{b.classList.remove("armed");b.textContent="New bill"},3000);
+  }
+};
+paint();
+</script>
+</body>
+</html>
